@@ -53,3 +53,34 @@ export function planResize(source: Dimensions, settings: ResizeSettings): Resize
     isEnlargement
   }
 }
+
+export type ResizeOrientation = 'landscape' | 'portrait'
+export type ResizePreset = { label: string; longEdge: number }
+
+/** Bounding-box presets with a 4:3 aspect. The long edge follows the selected orientation. */
+export const resizePresets: readonly ResizePreset[] = [
+  { label: '1K', longEdge: 1024 },
+  { label: '1.5K', longEdge: 1536 },
+  { label: '2K', longEdge: 2048 },
+  { label: '4K', longEdge: 4096 }
+]
+
+export function presetDimensions(preset: ResizePreset, orientation: ResizeOrientation): Dimensions {
+  const shortEdge = Math.round((preset.longEdge * 3) / 4)
+  return orientation === 'landscape' ? { width: preset.longEdge, height: shortEdge } : { width: shortEdge, height: preset.longEdge }
+}
+
+/** The preset whose box matches the entered dimensions in either orientation, if any. */
+export function matchPreset(width: number | null, height: number | null): ResizePreset | undefined {
+  if (!width || !height) return undefined
+  return resizePresets.find((preset) => (['landscape', 'portrait'] as const).some((orientation) => {
+    const box = presetDimensions(preset, orientation)
+    return box.width === width && box.height === height
+  }))
+}
+
+/** Orientation implied by two unequal entered dimensions; otherwise null. */
+export function dimensionsOrientation(width: number | null, height: number | null): ResizeOrientation | null {
+  if (!width || !height || width === height) return null
+  return width > height ? 'landscape' : 'portrait'
+}
