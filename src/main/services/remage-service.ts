@@ -100,7 +100,7 @@ export class RemageService {
 
   async addPaths(paths: string[], allowExisting = false): Promise<AppSnapshot> {
     const pendingPaths = new Set([...this.sourceRecords.values()].map((record) => record.path))
-    let queuedBytes = this.queue.reduce((total, item) => total + item.sourceBytes, 0)
+    let queuedBytes = this.queue.reduce((total, item) => (item.status === 'error' ? total : total + item.sourceBytes), 0)
 
     for (const path of paths) {
       let inspectionId: string | null = null
@@ -112,7 +112,7 @@ export class RemageService {
         const source = await normalizeSourcePath(path)
         if (!allowExisting && pendingPaths.has(source.path)) continue
         if (queuedBytes + source.bytes > INTAKE_LIMITS.maxQueueSourceBytes) {
-          this.queue.push(this.errorItem(source.name, 'This source exceeds the remaining queue-byte limit.'))
+          this.queue.push(this.errorItem(source.name, `Adding this file would exceed the ${formatLimit(INTAKE_LIMITS.maxQueueSourceBytes)} queue size limit. Remove items or clear the queue, then add it again.`))
           continue
         }
 
@@ -274,6 +274,26 @@ export class RemageService {
     return this.snapshot()
   }
 
+  async removeResult(resultId: string): Promise<AppSnapshot> {
+    const result = this.results.get(resultId)
+    if (!result) throw new Error('This result is no longer available.')
+    if (result.exportStatus === 'exporting') throw new Error('Wait for this export to finish before removing the result.')
+    this.results.delete(resultId)
+    if (result.candidatePath) await rm(result.candidatePath, { force: true })
+    this.emit()
+    return this.snapshot()
+  }
+
+  async clearResults(): Promise<AppSnapshot> {
+    if (this.activeBatch) throw new Error('Cancel the active batch before resetting results.')
+    const results = [...this.results.values()]
+    if (results.some((result) => result.exportStatus === 'exporting')) throw new Error('Wait for exports to finish before resetting results.')
+    this.results.clear()
+    await Promise.all(results.map((result) => result.candidatePath).filter((path): path is string => Boolean(path)).map((path) => rm(path, { force: true })))
+    this.emit()
+    return this.snapshot()
+  }
+
   async dispose(): Promise<void> {
     this.activeBatch?.controller.abort()
     const candidates = [...this.results.values()].map((result) => result.candidatePath).filter((path): path is string => Boolean(path))
@@ -409,4 +429,9 @@ export class RemageService {
   private messageFor(error: unknown): string {
     return error instanceof Error ? error.message : 'An unexpected processing error occurred.'
   }
+}
+
+function formatLimit(bytes: number): string {
+  const gib = bytes / 1024 ** 3
+  return gib >= 1 ? `${gib} GiB` : `${bytes / 1024 ** 2} MiB`
 }

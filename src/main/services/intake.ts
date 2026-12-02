@@ -5,7 +5,7 @@ import { basename, join } from 'node:path'
 export const INTAKE_LIMITS = {
   maxItems: 200,
   maxSourceBytes: 100 * 1024 * 1024,
-  maxQueueSourceBytes: 512 * 1024 * 1024,
+  maxQueueSourceBytes: 2 * 1024 * 1024 * 1024,
   maxPixels: 40_000_000,
   maxDimension: 16_384
 } as const

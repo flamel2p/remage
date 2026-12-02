@@ -429,6 +429,22 @@ export class BrowserService implements RemageApi {
     this.emit(); return this.snapshot()
   }
 
+  async removeResult(resultId: string): Promise<AppSnapshot> {
+    this.ensureAlive()
+    if (!this.results.some((result) => result.id === resultId)) throw new Error('This result is no longer available.')
+    if (this.archive) throw new Error('Cancel ZIP preparation before removing results.')
+    if (this.readyArchive?.ids.includes(resultId)) { this.invalidateReadyArchive(); this.exportProgress = undefined }
+    this.results = this.results.filter((result) => result.id !== resultId); this.resultData.delete(resultId)
+    this.emit(); return this.snapshot()
+  }
+  async clearResults(): Promise<AppSnapshot> {
+    this.ensureAlive()
+    if (this.batchId) throw new Error('Cancel the active batch before resetting results.')
+    if (this.archive) throw new Error('Cancel ZIP preparation before resetting results.')
+    this.readyArchive = null; this.exportProgress = undefined; this.results = []; this.resultData.clear()
+    this.emit(); return this.snapshot()
+  }
+
   async clearQueue(): Promise<AppSnapshot> {
     this.epoch++
     for (const cancel of this.pendingPickers) cancel()
