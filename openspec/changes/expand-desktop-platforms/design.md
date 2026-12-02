@@ -29,7 +29,7 @@ Alternatives: Tauri requires a new shell/native integration without improving th
 
 ### 2. Qualify capacity through bounded scheduling and disk spooling
 
-Treat the current 200-item, 100 MiB/file, 512 MiB aggregate-source, 40-megapixel, 16,384-dimension limits and concurrency two as baseline values requiring fresh qualification, not guarantees. Prefer streamed folder enumeration, lightweight queue records, bounded source snapshots/candidates on disk, and per-job decoded-memory reservations. Keep immutable submitted settings and source fingerprint validation.
+Treat the current 200-item, 100 MiB/file, 2 GiB aggregate-source, 40-megapixel, 16,384-dimension limits and concurrency two as baseline values requiring fresh qualification, not guarantees. Prefer streamed folder enumeration, lightweight queue records, bounded source snapshots/candidates on disk, and per-job decoded-memory reservations. Keep immutable submitted settings and source fingerprint validation.
 
 Publish and enforce both source and planned-output dimension/pixel limits. Before corresponding decode/resize/encode allocations, derive rounded orientation-normalized output dimensions and reserve source/output rasters, native encoder/validation working sets and concurrent retained resources. Enabled enlargement of a small source must not bypass the qualified output or combined-memory budget.
 

@@ -129,7 +129,7 @@ Invariants:
 - Inspect dimensions, orientation, alpha, bit depth, animation/page count, and byte size before processing.
 - Display a thumbnail generated independently from the export-quality path. A thumbnail is never the processing source.
 - Suppress repeated intake of the same source only within the pending queue and explain skipped duplicates. Explicit requeue creates a new item linked to the original source and preserves earlier results. Distinct files sharing a basename remain distinct.
-- Proposed limits: 200 items per batch, 100 MiB per file, 40 million decoded pixels per image, dimensions up to 16,384 pixels, and 512 MiB of aggregate source bytes per queue. Confirm these with actual memory measurements; exceeding a limit must produce a clear message before large allocation. If an item exceeds remaining capacity, retain previously accepted items and report that item as rejected.
+- Proposed limits: 200 items per batch, 100 MiB per file, 40 million decoded pixels per image, dimensions up to 16,384 pixels, and 2 GiB of aggregate source bytes per queue (raised from 512 MiB on 2026-12-02 because desktop sources stay on disk and are processed two at a time, so the aggregate bounds temporary disk use rather than memory). Confirm these with actual memory measurements; exceeding a limit must produce a clear message before large allocation. If an item exceeds remaining capacity, retain previously accepted items and report that item as rejected.
 - Native codec timeouts and malformed-file handling must prevent one input from hanging the entire application.
 
 ### FR-03 Strict lossless optimization — Phase 2

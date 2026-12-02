@@ -1,4 +1,5 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { randomBytes } from 'node:crypto'
+import { mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
@@ -13,6 +14,7 @@ vi.mock('electron', () => ({
   }
 }))
 
+import { INTAKE_LIMITS } from './intake'
 import { RemageService } from './remage-service'
 
 const directories: string[] = []
@@ -124,5 +126,32 @@ describe('RemageService', () => {
     await service.addPaths([corrupt])
     expect(service.snapshot().queue).toHaveLength(1)
     expect(service.snapshot().queue[0]).toMatchObject({ status: 'error' })
+  })
+
+  it('counts only admitted sources toward the queue size limit and names the limit when rejecting', async () => {
+    const directory = await temporaryDirectory()
+    const corrupt = join(directory, 'corrupt.png')
+    const first = join(directory, 'first.png')
+    const second = join(directory, 'second.png')
+    await writeFile(corrupt, Buffer.alloc(4096, 1))
+    await sharp({ create: { width: 64, height: 64, channels: 3, background: { r: 200, g: 10, b: 60 } } }).png().toFile(first)
+    await sharp(randomBytes(64 * 64 * 3), { raw: { width: 64, height: 64, channels: 3 } }).png().toFile(second)
+    const { size: firstBytes } = await stat(first)
+    expect((await stat(second)).size).toBeGreaterThan(4096)
+
+    const limits = INTAKE_LIMITS as { maxQueueSourceBytes: number }
+    const original = limits.maxQueueSourceBytes
+    limits.maxQueueSourceBytes = firstBytes + 4095
+    try {
+      const service = new RemageService()
+      await service.initialize()
+      await service.addPaths([corrupt])
+      await service.addPaths([first, second])
+      const queue = service.snapshot().queue
+      expect(queue.map((item) => item.status)).toEqual(['error', 'ready', 'error'])
+      expect(queue[2].error).toMatch(/would exceed the \d+(\.\d+)? (MiB|GiB) queue size limit/)
+    } finally {
+      limits.maxQueueSourceBytes = original
+    }
   })
 })
