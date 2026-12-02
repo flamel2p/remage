@@ -450,6 +450,27 @@ describe('archive coordination and download retries', () => {
     expect(state.api.getSessionStatus().busy).toBe(false)
     expect((await state.api.getSnapshot()).results).toHaveLength(action === 'clear' ? 1 : 2)
   })
+  it('removes a single result, invalidating only a ready ZIP that contained it, and resets results without clearing sources', async () => {
+    const state = await completedPlusBatch(); state.images[1].complete(state.bytes)
+    const [first, second] = (await state.api.getSnapshot()).results
+    const pending = state.api.exportAll([first.id], '')
+    await expect(state.api.removeResult(second.id)).rejects.toThrow(/Cancel ZIP/)
+    await expect(state.api.clearResults()).rejects.toThrow(/Cancel ZIP/)
+    await state.archives[0].archiveComplete(); await pending
+    expect((await state.api.removeResult(second.id)).exportProgress?.status).toBe('ready')
+    const afterRemove = await state.api.removeResult(first.id)
+    expect(afterRemove.results).toEqual([]); expect(afterRemove.exportProgress).toBeUndefined()
+    await expect(state.api.downloadArchive()).rejects.toThrow(/Prepare/)
+    await expect(state.api.removeResult(first.id)).rejects.toThrow(/no longer available/)
+    expect(afterRemove.queue).toHaveLength(2)
+    const again = await state.api.requeueSource(afterRemove.queue[0].id)
+    await state.api.submitBatch({ sourceIds: [again.queue[0].id], settings: operation() })
+    await expect(state.api.clearResults()).rejects.toThrow(/Cancel the active batch/)
+    state.images[2].complete(state.bytes)
+    const reset = await state.api.clearResults()
+    expect(reset.results).toEqual([]); expect(reset.queue).toHaveLength(2)
+    expect(state.api.getSessionStatus().hasRetainedData).toBe(true)
+  })
   it('keeps validated results and prepared archives after download initiation fails', async () => {
     const state = setup({ download: () => { throw new Error('blocked by browser') } }), bytes = await clean()
     const intake = await state.api.addDroppedFiles([file(bytes, 'source.png')])

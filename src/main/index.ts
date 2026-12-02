@@ -119,6 +119,15 @@ function installIpc(): void {
     }
     return remage.exportAll(resultIds, destination)
   })
+  ipcMain.handle('remage:remove-result', (event, resultId: unknown) => {
+    assertTrustedSender(event)
+    if (typeof resultId !== 'string') throw new Error('Invalid result identifier.')
+    return remage.removeResult(resultId)
+  })
+  ipcMain.handle('remage:clear-results', (event) => {
+    assertTrustedSender(event)
+    return remage.clearResults()
+  })
 }
 
 async function bootstrap(): Promise<void> {

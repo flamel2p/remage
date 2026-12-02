@@ -21,6 +21,8 @@ const api: RemageApi = {
   getAppMetadata: () => ipcRenderer.invoke('remage:get-app-metadata'),
   exportResult: (resultId, destination) => ipcRenderer.invoke('remage:export-result', resultId, destination),
   exportAll: (resultIds, destination) => ipcRenderer.invoke('remage:export-all', resultIds, destination),
+  removeResult: (resultId) => ipcRenderer.invoke('remage:remove-result', resultId),
+  clearResults: () => ipcRenderer.invoke('remage:clear-results'),
   onEvent: (listener) => {
     const subscription = (_event: Electron.IpcRendererEvent, payload: Parameters<typeof listener>[0]) => listener(payload)
     ipcRenderer.on('remage:event', subscription)

@@ -217,6 +217,10 @@ export interface RemageApi {
   getAppMetadata(): Promise<AppMetadata>
   exportResult(resultId: string, destination: string): Promise<AppSnapshot>
   exportAll(resultIds: string[], destination: string): Promise<AppSnapshot>
+  /** Discards one retained result from the session. Sources and already exported files are untouched. */
+  removeResult(resultId: string): Promise<AppSnapshot>
+  /** Discards every retained result from the session. Sources and already exported files are untouched. */
+  clearResults(): Promise<AppSnapshot>
   onEvent(listener: (event: RemageEvent) => void): () => void
   cancelExport?(): Promise<void>
   downloadArchive?(): Promise<AppSnapshot>

@@ -90,6 +90,45 @@ describe('RemageService', () => {
     await service.dispose()
   })
 
+  it('removes one result or resets all results without touching sources, the queue, or exported files', async () => {
+    const directory = await temporaryDirectory(), destination = join(directory, 'output')
+    const fs = await import('node:fs/promises'); await fs.mkdir(destination)
+    const sources = ['one.png', 'two.png', 'three.png'].map((name) => join(directory, name))
+    await Promise.all(sources.map((path, index) => sharp({ create: { width: 16 + index, height: 12, channels: 3, background: '#335577' } }).png().toFile(path)))
+    const service = new RemageService(); await service.initialize()
+    await service.addPaths(sources)
+    await service.submit({ sourceIds: service.snapshot().queue.map((item) => item.id), settings: { ...defaultSettings, mode: 'converter', outputFormat: 'webp' } })
+    await waitForIdle(service)
+    const [first, second, third] = service.snapshot().results
+    const destinationId = await service.selectDestination(destination)
+    await service.exportResult(first.id, destinationId)
+    const temporary = await fs.readdir(join(applicationDirectory, 'remage'), { recursive: true })
+
+    const afterRemove = await service.removeResult(second.id)
+    expect(afterRemove.results.map((result) => result.id)).toEqual([first.id, third.id])
+    expect(afterRemove.queue).toHaveLength(3)
+    expect((await fs.readdir(join(applicationDirectory, 'remage'), { recursive: true })).length).toBeLessThan(temporary.length)
+    await expect(service.removeResult(second.id)).rejects.toThrow(/no longer available/)
+
+    const afterReset = await service.clearResults()
+    expect(afterReset.results).toEqual([])
+    expect(afterReset.queue).toHaveLength(3)
+    expect(await fs.readdir(destination)).toHaveLength(1)
+    await Promise.all(sources.map((path) => expect(fs.stat(path)).resolves.toBeTruthy()))
+    await service.dispose()
+  })
+
+  it('refuses to reset results while a batch is active', async () => {
+    const directory = await temporaryDirectory(), source = join(directory, 'source.png')
+    await sharp({ create: { width: 20, height: 12, channels: 3, background: '#335577' } }).png().toFile(source)
+    const service = new RemageService(); await service.initialize()
+    await service.addPaths([source])
+    await service.submit({ sourceIds: [service.snapshot().queue[0].id], settings: { ...defaultSettings, mode: 'converter', outputFormat: 'webp' } })
+    await expect(service.clearResults()).rejects.toThrow(/Cancel the active batch/)
+    await waitForIdle(service)
+    await service.dispose()
+  })
+
   it('does not persist a selected output destination', async () => {
     const service = new RemageService()
     await service.initialize()

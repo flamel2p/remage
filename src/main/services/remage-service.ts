@@ -274,6 +274,26 @@ export class RemageService {
     return this.snapshot()
   }
 
+  async removeResult(resultId: string): Promise<AppSnapshot> {
+    const result = this.results.get(resultId)
+    if (!result) throw new Error('This result is no longer available.')
+    if (result.exportStatus === 'exporting') throw new Error('Wait for this export to finish before removing the result.')
+    this.results.delete(resultId)
+    if (result.candidatePath) await rm(result.candidatePath, { force: true })
+    this.emit()
+    return this.snapshot()
+  }
+
+  async clearResults(): Promise<AppSnapshot> {
+    if (this.activeBatch) throw new Error('Cancel the active batch before resetting results.')
+    const results = [...this.results.values()]
+    if (results.some((result) => result.exportStatus === 'exporting')) throw new Error('Wait for exports to finish before resetting results.')
+    this.results.clear()
+    await Promise.all(results.map((result) => result.candidatePath).filter((path): path is string => Boolean(path)).map((path) => rm(path, { force: true })))
+    this.emit()
+    return this.snapshot()
+  }
+
   async dispose(): Promise<void> {
     this.activeBatch?.controller.abort()
     const candidates = [...this.results.values()].map((result) => result.candidatePath).filter((path): path is string => Boolean(path))
