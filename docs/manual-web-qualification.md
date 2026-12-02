@@ -95,6 +95,8 @@ Keep ordinary-tab, installed-window and physical-device observations separate in
 
 In both themes, wait for finite color transitions to settle before sampling composed contrast. Cover default, selected, hover/focus, disabled, validation/error and completed states. Normal text needs 4.5:1; large text and meaningful control/icon/focus boundaries need 3:1. Confirm actual local Atkinson/Lilex loading and mixed Latin/CJK/emoji fallback, long unbroken names, touch targets and final actions.
 
+Include system-dark → explicit Light → explicit Dark changes while Settings remains open. Check that the selected button, ordinary controls and Close icon settle to the new palette without requiring the dialog to reopen. Record DOM/accessibility state separately from visible paint; a correct selected-state attribute alone does not establish readable rendered controls.
+
 Use keyboard only through intake/settings/submission/results/downloads. Verify named controls, visible unobscured focus, persistent labels/errors, named Settings dialog, contained Tab/Shift-Tab, Escape and trigger focus return. Run a real screen reader (name/version in the report); listen to errors, routine progress, cancellation, completion and export states. Accessibility-tree snapshots do not prove spoken announcements.
 
 Set **actual browser page zoom to 200%**, confirm its menu/settings value, and test at 800×600 plus narrow landscape. [Chrome's supported page-zoom controls](https://support.google.com/chrome/answer/96810?hl=en) are one route. Record the browser's actual zoom value. CSS zoom, device scale, pinch zoom and changing viewport size do not close this requirement. Check no page overflow, clipped dialog, hidden focused control or unreachable final action.
