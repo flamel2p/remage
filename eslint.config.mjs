@@ -3,7 +3,7 @@ import parser from '@typescript-eslint/parser'
 import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
-  { ignores: ['out/**', 'dist/**', 'release/**', 'node_modules/**'] },
+  { ignores: ['out/**', 'output/**', 'dist/**', 'release/**', 'node_modules/**'] },
   {
     files: ['**/*.{ts,tsx,mts,mjs}'],
     languageOptions: {
